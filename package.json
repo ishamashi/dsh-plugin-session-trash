@@ -1,6 +1,6 @@
 {
   "name": "dsh-plugin-session-trash",
-  "version": "1.0.9-dsh03.1",
+  "version": "1.1.0",
   "description": "Delete DeepSeek Harness sessions with confirmation, undo, and a 7-day recycle bin.",
   "license": "MIT",
   "author": "Icho Ishamashi <icho.ishamashi@gmail.com> (fork of yycf1)",

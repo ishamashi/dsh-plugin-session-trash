@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## [1.0.9-dsh03.1] - 2026-12-22
+## [1.1.0] - 2026-12-22
 
 Local fork of 1.0.8, ported to DeepSeek Harness 0.3 (tested on `0.3.0-rc.2`).
 
