@@ -34,7 +34,7 @@ dsh plugin --profile web add dsh-plugin-session-trash
 ### 从 GitHub 源码安装
 
 ```sh
-dsh plugin --profile web add github:ichoelka/dsh-plugin-session-trash
+dsh plugin --profile web add github:ishamashi/dsh-plugin-session-trash
 ```
 
 这是纯 JavaScript 包，不需要构建授权。安装后同样需要完整重启 DSH。

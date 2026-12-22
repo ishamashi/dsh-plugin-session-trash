@@ -36,7 +36,7 @@ Fully quit and reopen DSH after installation (the Host half is an ESM module; a 
 ### From GitHub source
 
 ```sh
-dsh plugin --profile web add github:ichoelka/dsh-plugin-session-trash
+dsh plugin --profile web add github:ishamashi/dsh-plugin-session-trash
 ```
 
 This is plain JavaScript; no build script is required. Restart DSH after installation.

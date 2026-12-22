@@ -36,6 +36,8 @@ Local fork of 1.0.8, ported to DeepSeek Harness 0.3 (tested on `0.3.0-rc.2`).
   (upstream's GitHub Pages site, not this fork's). The upstream
   `test/*.test.mjs` files are likewise not in the tarball, so the README no
   longer tells readers to run them.
+- Package metadata and install instructions name the real fork owner,
+  `ishamashi/dsh-plugin-session-trash`.
 
 ### Verified
 
