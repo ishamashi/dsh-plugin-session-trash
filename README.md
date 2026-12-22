@@ -1,66 +1,67 @@
-# Session Trash · DSH 删除对话与回收站
+# Session Trash · Delete sessions in DeepSeek Harness
 
-[English](README.en.md) · [更新记录](CHANGELOG.md)
+[中文](README.zh.md) · [Changelog](CHANGELOG.md)
 
-给 DeepSeek Harness（DSH）桌面端补上真正的**删除对话**：确认后立即从侧栏移除，同时把会话日志放进本地回收站保留 **7 天**；期间可以一键撤销或恢复，逾期自动永久删除。
+> **This is a fork.** Upstream is [yycf1/dsh-plugin-delete-session](https://github.com/yycf1/dsh-plugin-delete-session) (MIT). This fork exists because **upstream 1.0.8 does not work on DeepSeek Harness 0.3** — every recycle-bin action fails with `HTTP 400`, because DSH 0.3 removed the `connection.requestRejection()` API the host half called. See [CHANGELOG](CHANGELOG.md) for the port. If upstream ships a 0.3-compatible release, prefer that one.
 
-> 这是一个社区插件，不是 DeepSeek 官方项目。DSH 原生的“归档”保持不变；归档只是隐藏，删除才会移走日志。
+A plugin for DeepSeek Harness (DSH) that adds a real **Delete conversation** action: confirm once, the session leaves the sidebar immediately, and a copy stays in a local recycle bin with undo/restore. The retention window is a single global setting — **3 days, 7 days, 1 month, or a custom number of days** — chosen in the recycle bin and applied to sessions deleted from then on.
+
+> Not an official DeepSeek project. DSH's native Archive action is unchanged: archive hides a session, delete moves its log.
 
 ![Session Trash icon](icon.svg)
 
-## 功能
+## Features
 
-- **删除对话**：每个会话的 `...` 菜单新增红色“删除对话”，确认框显示标题和保留天数。
-- **立即消失**：删除成功后侧栏行立即移除，包括“未分组”会话；不需要刷新或重启。
-- **7 天回收站**：日志、投影缓存和元数据先完整复制到 `$DSH_HOME/session-trash/`，复制成功后才删除原文件。
-- **撤销 / 恢复**：删除提示条内嵌“撤销”；侧栏底部的回收站按钮可以恢复任意未过期会话。
-- **彻底删除**：回收站里可立即永久删除，不必等 7 天。
-- **只拦真正运行中的任务**：Agent 回合处于 `running` 时立即拒绝删除，不归档、不取消、不等待；空闲但仍驻留内存的会话可以正常删除。
-- **失败安全**：归档、从工作区摘除、flush、复制任一步失败都会在动原文件之前中止并回滚；不会出现“原文件删了、回收站也没有”的状态。
-- **与归档一致的提示**：复用 DSH 的 `Toast` 原语，位置和样式与“会话已归档，可撤销”一致。
+- **Delete conversation** in every session's `...` menu, with a confirmation dialog.
+- **Immediate removal** from the sidebar, including sessions in the **Ungrouped** bucket.
+- **Configurable recycle bin** at `$DSH_HOME/session-trash/`; the log is copied before the original is removed. Default 7 days, changeable to 3, 7, 30, or any count from 1 to 3650.
+- **Undo / restore** from the post-delete toast or the sidebar recycle-bin button.
+- **Delete permanently** from the recycle bin without waiting for expiry.
+- **Only a genuinely running turn is refused**, immediately and without cancelling it. Idle resident sessions can be deleted.
+- **Fail-safe**: archive, workspace detach, flush, and copy failures abort before touching the original log and roll back the archive marker.
+- **Same toast position/style** as DSH's archive notice, using the shared `Toast` primitive.
 
-## 安装
+## Install
 
-需要 **DeepSeek Harness 0.3.0-rc.2 或更新版本**（`engines.dsh` 为 `>=0.3.0-rc.2 <0.4.0`）。在 DSH 0.2.x 上请使用上游版本：本 fork 移除了 0.2 时代的准入 API。
+Requires **DeepSeek Harness 0.3.0-rc.2 or newer** (`engines.dsh` is `>=0.3.0-rc.2 <0.4.0`). On DSH 0.2.x use upstream instead: this fork drops the 0.2-era admission API.
 
-### 从 npm 安装
+### npm
 
 ```sh
 dsh plugin --profile web add dsh-plugin-session-trash
 ```
 
-安装后**完全退出并重新打开 DSH**（Host 半是 ESM 模块，刷新页面不会重新加载它），再按 `Ctrl+Shift+R` 刷新页面。
+Fully quit and reopen DSH after installation (the Host half is an ESM module; a page refresh does not reload it), then press `Ctrl+Shift+R`.
 
-### 从 GitHub 源码安装
+### From GitHub source
 
 ```sh
 dsh plugin --profile web add github:ishamashi/dsh-plugin-session-trash
 ```
 
-这是纯 JavaScript 包，不需要构建授权。安装后同样需要完整重启 DSH。
+This is plain JavaScript; no build script is required. Restart DSH after installation.
 
-### 从本地目录或 tarball 安装
+### From a local checkout or a packed tarball
 
 ```sh
-cd dsh-plugin-session-trash && npm pack          # 生成 dsh-plugin-session-trash-<version>.tgz
+cd dsh-plugin-session-trash && npm pack          # produces dsh-plugin-session-trash-<version>.tgz
 dsh plugin --profile web add /absolute/path/to/dsh-plugin-session-trash-<version>.tgz
 ```
 
-本地路径必须是绝对路径。pnpm 会把 tarball 的确切路径记入 profile，所以文件要留在原处——删掉它会让下次 `pnpm install` 失败。
+A local path must be absolute. pnpm records the exact tarball path in the profile, so keep the file where you put it — deleting it breaks the next `pnpm install` in that profile.
 
-## 使用
+## Usage
 
-1. 在左侧会话列表找到目标对话，打开 `...` 菜单；
-2. 点击 **删除对话**，确认；
-3. 会话立即从列表消失，顶部出现带“撤销”的提示；
-4. 7 天内点击提示里的“撤销”，或打开侧栏底部的回收站点击“恢复”；
-5. 在回收站点击“彻底删除”可立即永久删除。
+1. Open the `...` menu of a session and choose **Delete conversation**.
+2. Confirm. The row disappears and a toast with **Undo** appears.
+3. Click **Undo**, or open the recycle-bin button at the bottom of the sidebar to **Restore** any unexpired copy.
+4. Use **Delete permanently** in the recycle bin to skip the remaining window.
 
-删除的是会话日志和它的投影缓存；全局附件库按内容寻址共享，不会被删除。
+The global content-addressed attachment store is shared and is not deleted.
 
-## 配置
+## Configuration
 
-默认配置在 `cordis.patch.yml`：
+The default `cordis.patch.yml` row is:
 
 ```yaml
 - insert:
@@ -70,78 +71,89 @@ dsh plugin --profile web add /absolute/path/to/dsh-plugin-session-trash-<version
         retentionDays: 7
 ```
 
-| 字段 | 默认值 | 说明 |
+| Field | Default | Meaning |
 |---|---|---|
-| `retentionDays` | `7` | 回收站保留天数（1–3650）。 |
-| `trashRoot` | `$DSH_HOME/session-trash` | 回收站目录。 |
-| `sessionsRoot` | session-persistence 的 `root`，否则 `$DSH_HOME/sessions` | 会话日志根目录。 |
-| `projectionCacheDir` | `$DSH_HOME/storages/session_projcache/sessions` | 投影缓存目录。 |
-| `homeDir` | `$DSH_HOME`，否则 `~/.dsh` | 未显式给出路径时使用的数据目录。 |
-| `purgeIntervalMs` | `3600000` | 自动清理间隔（最小 60 秒）。 |
+| `retentionDays` | `7` | **First-run default** for recycle-bin retention (1–3650 days). Once the recycle bin writes `$DSH_HOME/session-trash/settings.json`, that file wins and this field is ignored. |
+| `trashRoot` | `$DSH_HOME/session-trash` | Recycle-bin directory. |
+| `sessionsRoot` | persistence `root`, else `$DSH_HOME/sessions` | Session-log root. |
+| `projectionCacheDir` | `$DSH_HOME/storages/session_projcache/sessions` | Projection-cache directory. |
+| `homeDir` | `$DSH_HOME`, else `~/.dsh` | Base data directory when paths are omitted. |
+| `purgeIntervalMs` | `3600000` | Expiry sweep interval (minimum 60 s). |
 
-在 profile 的 `cordis.patch.yml` 中覆盖 `config` 可以修改保留天数；patch 会替换整行配置，因此请同时写出需要保留的其他字段。
+Retention is normally changed from the recycle-bin dialog, which persists to `$DSH_HOME/session-trash/settings.json` and takes effect without a restart. `retentionDays` above only seeds that file on first run — if you change it later, delete `settings.json` or change the value in the dialog instead.
 
-## 工作原理
+Changing the window **never touches entries already in the bin**: each entry stores the `expiresAt` it was captured with, so shortening the window does not purge early and lengthening it does not resurrect anything. The dialog's hint says so too.
 
-删除顺序：
+Override the row `config` in the profile patch to change the other paths. A patch replaces the complete row config, so repeat any other fields you need.
 
-1. 检查 Agent 是否正在 `running`；是则**立即**拒绝；
-2. `workspaceRegistry.archiveSession(id, { stopActivity: true })`，停止后台任务并让归档集合隐藏该行；
-3. 归档后再次检查运行状态，防止竞态；
-4. 从 workspace 摘除持久化归属；
-5. `sessionPersistence.flush()`，确保最新消息已落盘；
-6. 把日志目录、投影缓存和 `meta.json` 复制到回收站；
-7. 删除原文件；
-8. 摘除 Host 中仍驻留的 live Session/Agent 注册，触发 `session/disposed`，让侧栏和 API 立即移除该行，并释放日志 writer。
+## How it works
 
-恢复顺序：复制回原位置 → 覆盖派生的投影缓存 → 取消归档 → 重新挂到原 workspace。目标位置已有数据时拒绝覆盖，并回滚本次复制。
+Delete sequence:
 
-过期清理每小时运行一次，启动时也会运行；没有日志、没有回收站副本的陈旧归档标记会被清理。
+1. Refuse immediately if the Agent's status is `running`.
+2. Archive with `{ stopActivity: true }` to stop background work and hide the row.
+3. Re-check the running state to close the race.
+4. Detach the session from its workspace account.
+5. Flush session persistence.
+6. Copy the log directory, projection cache, and `meta.json` into the recycle bin.
+7. Remove the original files.
+8. Unregister the deleted live Session/Agent from the Host registries. `session/disposed` makes the sidebar/API remove the row and releases the JSONL writer.
 
-## 安全与已知限制
+Restore copies the log back, replaces the derived projection cache, unarchives, and reattaches the session to its original workspace. It refuses to overwrite an existing destination and rolls back a partial copy.
 
-- **依赖 DSH 内部接口**：`ctx.sessions.retireScope`、`sessions.detachEntered`、`agents.detachEntered`、`@deepseek-ai/dsh-client-ui-primitives` 的 `Toast`。DSH 升级后可能需要适配；本版本在 `0.2.1-rc.2` 上测试。
-- **空闲 Agent 的底层 scope** 仍会保留到本次进程结束（DSH 没有公开的 Agent close 接口）；它已被摘除注册，不能从侧栏或 session API 访问，也不会再写日志。重启后彻底释放。
-- **单进程假设**：回收站操作在单个 DSH 进程内串行；不要同时运行多个共享同一 `$DSH_HOME` 的 DSH 实例。
-- **Windows 优先**：开发和测试主要在 Windows 上完成；其他平台未做完整 GUI 验证。
-- **运行中的回合不会被删除顺手取消**：请先停止任务，这是数据安全选择。
-- 删除后恢复的会话会出现在 workspace 最前面，不保留原手动排序位置。
-- 本插件没有注册 Agent 工具，模型不能自行删除对话；删除只通过 GUI 暴露。
+An hourly sweep (also run at startup) purges expired entries and stale archive markers whose log and trash copy are both gone.
 
-## 从上游 1.0.8 升级
+## Safety and limitations
 
-包名和 bundle id 都变了，所以上游安装无法就地升级：
+- **Internal DSH APIs**: `ctx.sessions.retireScope`, `sessions.detachEntered`, `agents.detachEntered`, and the `Toast` primitive. A DSH upgrade may require an update. Tested with DSH `0.2.1-rc.2`.
+- **The idle Agent's underlying scope** remains until the process exits because DSH exposes no public Agent-close API. Its registrations are removed, so it is unreachable from the sidebar/session API and writes no more logs. Restart releases it.
+- **Single-process assumption**: recycle-bin mutations are serialized inside one DSH process. Do not run multiple DSH instances sharing the same `$DSH_HOME`.
+- **Windows first**: developed and tested primarily on Windows; other platforms have not had full GUI verification.
+- A running turn is not cancelled by delete. Stop it first.
+- A restored session returns to the front of its workspace, not its previous manual position.
+- No Agent tool is registered; models cannot delete sessions on their own.
+
+## Upgrading from upstream 1.0.8
+
+The package and bundle id changed, so an upstream install does not upgrade in place:
 
 ```sh
 dsh plugin --profile web remove dsh-plugin-delete-session
 dsh plugin --profile web add dsh-plugin-session-trash
 ```
 
-已经位于 `$DSH_HOME/session-trash/` 的已删除会话仍可读取：回收站格式没有变化。
+Already-deleted sessions sitting in `$DSH_HOME/session-trash/` stay readable: the recycle-bin format did not change.
 
-## 开发与测试
+## Development
 
-仓库是普通 ESM 包，无构建步骤：
+Plain ESM, no build step:
 
 ```sh
-node --check index.js
-node --check client.js
+npm test                                  # node --test: host-half smoke test
+node --check index.js && node --check client.js
 ```
 
-上游 1.0.8 带有 `test/host.test.mjs` 和 `test/trash.test.mjs`，但它们**不在发布的 tarball 里**，本 fork 也没有重建它们。本 fork 的验证范围以 [CHANGELOG](CHANGELOG.md) 为准，不是完整的测试套件。
+`test/smoke.test.mjs` runs `apply()` against a stubbed Cordis context and pins the three things that break first on a DSH upgrade: the route is registered as an exact `/session-trash-api` with `auth: 'required'`, the handler performs **no** admission of its own, and the request envelope answers the codes the browser half localises. It does not exercise the recycle bin itself — that needs a real session store.
 
-## 兼容性
+Upstream 1.0.8 shipped `test/host.test.mjs` and `test/trash.test.mjs` covering delete/restore/purge and rollback. Those are not in the published tarball and this fork has not reconstructed them; treat [CHANGELOG](CHANGELOG.md) as the record of what the port actually verified.
 
-- DSH：`>=0.3.0-rc.2 <0.4.0`
-- 平台：**Linux 已验证**（本 fork，WSL）。Windows / macOS 本 fork 未测试；上游报告过 Windows。
-- 运行时：DSH Desktop 或带 Web UI 的 DSH profile
+## Compatibility
 
-## 许可证
+- DSH: `>=0.3.0-rc.2 <0.4.0`
+- Platform: **Linux verified** (this fork, WSL). Windows and macOS untested by the fork; upstream reported Windows.
+- Runtime: DSH Desktop or a DSH profile with the Web UI
 
-[MIT](LICENSE)。
+## License
 
-代码来自上游 `yycf1/dsh-plugin-delete-session` 1.0.8，保留其原始版权声明：© 2026 yycf1。本 fork 的 0.3 移植部分 © 2026 Icho Ishamashi。按 MIT 要求保留上游版权声明。
+[MIT](LICENSE).
 
-## 免责声明
+`dsh-plugin-session-trash` is a joint work, MIT-licensed:
 
-本项目为社区插件，与 DeepSeek AI 无隶属关系。删除操作会移动本地会话文件；请先在小范围会话上验证，并保留回收站直到确认不再需要。
+- **© 2026 yycf1** — the original `dsh-plugin-delete-session` 1.0.8: the delete flow, the recycle bin, and the client UI.
+- **© 2026 Icho Ishamashi** — this fork: the DeepSeek Harness 0.3 admission port, the error-reporting fix, the English host messages, the smoke test, and the release as `dsh-plugin-session-trash`.
+
+Both notices are kept in [LICENSE](LICENSE), as MIT requires.
+
+## Disclaimer
+
+Community project, not affiliated with DeepSeek AI. Deleting moves local session files; test on a small session first and keep the recycle bin until you are sure.

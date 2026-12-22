@@ -44,8 +44,17 @@ window.__ModuleLoader__.load({
       'toast.deletedEmpty': '空会话已删除',
       'toast.undo': '撤销',
       'toast.restored': '会话已恢复',
+      'retention.label': '删除后保留',
+      'retention.days': '{days} 天',
+      'retention.month': '1 个月（30 天）',
+      'retention.custom': '自定义…',
+      'retention.customHint': '天数（{min}–{max}）',
+      'retention.apply': '应用',
+      'retention.hint': '只影响之后删除的对话；回收站里已有的条目保持各自的原到期时间。',
+      'retention.invalid': '请输入 {min}–{max} 之间的整数天数。',
+      'retention.failed': '无法更新保留期：{message}',
       'trash.title': '已删除的对话',
-      'trash.subtitle': '保留最近 {days} 天，期间可以随时恢复。',
+      'trash.subtitle': '每条对话保留到各自到期时间，到期前可以随时恢复。',
       'trash.empty': '回收站是空的',
       'trash.loading': '正在加载…',
       'trash.meta': '删除于 {time} · 剩余 {days} 天 · {size}',
@@ -84,8 +93,17 @@ window.__ModuleLoader__.load({
       'toast.deletedEmpty': 'Blank session deleted',
       'toast.undo': 'undo',
       'toast.restored': 'Session restored',
+      'retention.label': 'Keep deleted sessions for',
+      'retention.days': '{days} days',
+      'retention.month': '1 month (30 days)',
+      'retention.custom': 'Custom…',
+      'retention.customHint': 'Days ({min}–{max})',
+      'retention.apply': 'Apply',
+      'retention.hint': 'Applies to sessions deleted from now on; entries already here keep their own expiry.',
+      'retention.invalid': 'Enter a whole number of days between {min} and {max}.',
+      'retention.failed': 'Could not update retention: {message}',
       'trash.title': 'Deleted sessions',
-      'trash.subtitle': 'Kept for the last {days} days; restore any of them before it expires.',
+      'trash.subtitle': 'Each entry stays until its own expiry; restore it before then.',
       'trash.empty': 'The recycle bin is empty',
       'trash.loading': 'Loading…',
       'trash.meta': 'Deleted {time} · {days} days left · {size}',
@@ -215,11 +233,19 @@ window.__ModuleLoader__.load({
       .dsh-st-row-title{font-size:13px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .dsh-st-row-meta{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .dsh-st-row-actions{display:flex;align-items:center;gap:4px;flex:none}
+      .dsh-st-retention{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:color-mix(in oklab,var(--dsw-alias-label-primary) 5%,transparent);border:1px solid var(--dsw-alias-border-l1)}
+      .dsh-st-retention-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .dsh-st-retention-label{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);flex:none}
+      .dsh-st-select,.dsh-st-input{appearance:none;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:16px;padding:5px 8px;cursor:pointer}
+      .dsh-st-input{cursor:text;width:92px}
+      .dsh-st-select:focus-visible,.dsh-st-input:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
+      .dsh-st-select:disabled,.dsh-st-input:disabled{opacity:.55;cursor:default}
+      .dsh-st-retention-hint{margin:0;font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary)}
     `
 
     function DeleteMenuItem(props) {
       const { sessionId, displayTitle, requestDelete } = props
-      const tr = textOf(props.t, zh)
+      const tr = textOf(props.t, en)
       const menu = typeof props.useMenuOpenState === 'function' ? props.useMenuOpenState() : undefined
       const setMenuOpen = Array.isArray(menu) ? menu[1] : undefined
       return h(React.Fragment, null,
@@ -243,7 +269,7 @@ window.__ModuleLoader__.load({
     }
 
     function TrashFooterButton(props) {
-      const tr = textOf(props.t, zh)
+      const tr = textOf(props.t, en)
       const label = tr('footer.label')
       return h(React.Fragment, null,
         h('style', { key: 'style' }, FOOTER_CSS),
@@ -260,7 +286,7 @@ window.__ModuleLoader__.load({
 
     function TrashOverlay(props) {
       const face = props.face
-      const tr = textOf(props.t, zh)
+      const tr = textOf(props.t, en)
       const stores = face.stores
       const actions = face.actions
       const showNotice = face.showNotice
@@ -269,18 +295,65 @@ window.__ModuleLoader__.load({
       const notice = useStore(stores.notice)
       const listState = useStore(stores.entries)
       const retentionDays = useStore(face.retentionDays)
+      const retentionPresets = useStore(face.retentionPresets)
+      const retentionBounds = useStore(face.retentionBounds)
 
       const [busy, setBusy] = React.useState(false)
       const [error, setError] = React.useState(null)
       const [rowBusy, setRowBusy] = React.useState(null)
       const [confirming, setConfirming] = React.useState(null)
+      // Derive the selector state instead of tracking it: a stored window that
+      // matches no preset must render as custom on the very first paint, and a
+      // `useState` seeded before `info` arrives would show a preset instead.
+      const [customChosen, setCustomChosen] = React.useState(false)
+      const [customDraft, setCustomDraft] = React.useState(null)
+      const [retentionBusy, setRetentionBusy] = React.useState(false)
+      const [retentionError, setRetentionError] = React.useState(null)
       const cancelRef = React.useRef(null)
       const closeRef = React.useRef(null)
+
+      const customMode = customChosen || !retentionPresets.includes(retentionDays)
+      const customDays = customDraft ?? String(retentionDays)
+
+      const presetLabel = (days) => (
+        days === 30 ? tr('retention.month') : tr('retention.days', { days: String(days) })
+      )
+
+      const applyRetention = async (days) => {
+        if (retentionBusy) return
+        setRetentionError(null)
+        setRetentionBusy(true)
+        try {
+          const value = await actions.setRetention(days)
+          const stored = Number.isFinite(value?.retentionDays) ? value.retentionDays : days
+          setCustomDraft(null)
+          setCustomChosen(false)
+        } catch (reason) {
+          setRetentionError(tr('retention.failed', { message: messageOf(reason) }))
+        } finally {
+          setRetentionBusy(false)
+        }
+      }
+
+      const submitCustomRetention = async () => {
+        const days = Number(customDays)
+        if (!Number.isInteger(days) || days < retentionBounds.min || days > retentionBounds.max) {
+          setRetentionError(tr('retention.invalid', {
+            min: String(retentionBounds.min),
+            max: String(retentionBounds.max),
+          }))
+          return
+        }
+        await applyRetention(days)
+      }
 
       React.useEffect(() => {
         if (!open) return
         setError(null)
         setConfirming(null)
+        setRetentionError(null)
+        setCustomDraft(null)
+        setCustomChosen(false)
         void actions.loadTrash()
       }, [open, actions])
 
@@ -498,7 +571,7 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dsh-st-head' },
               h('div', { className: 'dsh-st-head-main' },
                 h('h2', { className: 'dsh-st-title', id: 'dsh-st-trash-title' }, tr('trash.title')),
-                h('p', { className: 'dsh-st-desc' }, tr('trash.subtitle', { days: String(retentionDays) }))
+                h('p', { className: 'dsh-st-desc' }, tr('trash.subtitle'))
               ),
               h('button', {
                 type: 'button',
@@ -508,6 +581,73 @@ window.__ModuleLoader__.load({
                 title: tr('trash.close'),
                 onClick: () => actions.closeTrash(),
               }, '×')
+            ),
+            h('div', { className: 'dsh-st-retention' },
+              h('div', { className: 'dsh-st-retention-row' },
+                h('label', {
+                  className: 'dsh-st-retention-label',
+                  htmlFor: 'dsh-st-retention-select',
+                }, tr('retention.label')),
+                h('select', {
+                  id: 'dsh-st-retention-select',
+                  className: 'dsh-st-select',
+                  value: customMode ? 'custom' : String(retentionDays),
+                  disabled: retentionBusy,
+                  onChange: (event) => {
+                    const raw = event.target.value
+                    if (raw === 'custom') {
+                      setCustomChosen(true)
+                      setCustomDraft(null)
+                      setRetentionError(null)
+                      return
+                    }
+                    setCustomChosen(false)
+                    setCustomDraft(null)
+                    void applyRetention(Number(raw))
+                  },
+                },
+                  ...retentionPresets.map((days) => h('option', {
+                    key: days,
+                    value: String(days),
+                  }, presetLabel(days))),
+                  h('option', { key: 'custom', value: 'custom' }, tr('retention.custom'))
+                ),
+                customMode && h('input', {
+                  className: 'dsh-st-input',
+                  type: 'number',
+                  inputMode: 'numeric',
+                  min: retentionBounds.min,
+                  max: retentionBounds.max,
+                  step: 1,
+                  value: customDays,
+                  disabled: retentionBusy,
+                  placeholder: tr('retention.customHint', {
+                    min: String(retentionBounds.min),
+                    max: String(retentionBounds.max),
+                  }),
+                  'aria-label': tr('retention.customHint', {
+                    min: String(retentionBounds.min),
+                    max: String(retentionBounds.max),
+                  }),
+                  onChange: (event) => {
+                    setCustomDraft(event.target.value)
+                    setRetentionError(null)
+                  },
+                  onKeyDown: (event) => {
+                    if (event.key !== 'Enter') return
+                    event.preventDefault()
+                    void submitCustomRetention()
+                  },
+                }),
+                customMode && h('button', {
+                  type: 'button',
+                  className: 'dsh-st-btn dsh-st-small',
+                  disabled: retentionBusy,
+                  onClick: () => { void submitCustomRetention() },
+                }, tr('retention.apply'))
+              ),
+              h('p', { className: 'dsh-st-retention-hint' }, tr('retention.hint')),
+              retentionError && h('p', { className: 'dsh-st-error', role: 'alert' }, retentionError)
             ),
             error && h('p', { className: 'dsh-st-error', role: 'alert' }, tr('trash.failed', { message: error })),
             listState.error && h('p', { className: 'dsh-st-error', role: 'alert' }, tr('trash.failed', { message: listState.error })),
@@ -582,6 +722,8 @@ window.__ModuleLoader__.load({
       apply(ctx) {
         const locale = ctx.get('locale')
         const retentionDays = createStore(7)
+        const retentionPresets = createStore([3, 7, 30])
+        const retentionBounds = createStore({ min: 1, max: 3650 })
 
         ctx.effect(() => {
           const dispose = locale?.register?.(NS, { zh, en })
@@ -719,6 +861,13 @@ window.__ModuleLoader__.load({
               empty: value?.empty === true,
             })
           },
+          async setRetention(days) {
+            const value = await call('set-retention', { retentionDays: days })
+            if (Number.isFinite(value?.retentionDays) && value.retentionDays > 0) {
+              retentionDays.set(value.retentionDays)
+            }
+            return value
+          },
           async undoDelete() {
             const current = notice.get()
             if (!current || current.kind !== 'deleted') return
@@ -754,6 +903,8 @@ window.__ModuleLoader__.load({
 
         const face = {
           retentionDays,
+          retentionPresets,
+          retentionBounds,
           stores: { deleteRequest, trashOpen, notice, entries },
           actions,
           showNotice,
@@ -762,6 +913,12 @@ window.__ModuleLoader__.load({
         void call('info').then((value) => {
           if (value && Number.isFinite(value.retentionDays) && value.retentionDays > 0) {
             retentionDays.set(value.retentionDays)
+          }
+          if (Array.isArray(value?.retentionPresets) && value.retentionPresets.length > 0) {
+            retentionPresets.set(value.retentionPresets)
+          }
+          if (Number.isInteger(value?.retentionMinDays) && Number.isInteger(value?.retentionMaxDays)) {
+            retentionBounds.set({ min: value.retentionMinDays, max: value.retentionMaxDays })
           }
         }).catch(() => {})
 

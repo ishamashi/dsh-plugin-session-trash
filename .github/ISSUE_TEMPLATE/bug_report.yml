@@ -1,0 +1,67 @@
+name: Bug report
+description: Something is broken — a delete, restore, or purge failed, or the plugin will not load.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. This fork only targets **DeepSeek Harness 0.3.0-rc.2 or newer** — on 0.2.x use [upstream](https://github.com/yycf1/dsh-plugin-delete-session) instead.
+
+        If a recycle-bin action shows **`HTTP 400`**, you are on upstream 1.0.8. This fork exists to fix exactly that; install `dsh-plugin-session-trash` and retry.
+
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH version
+      description: Output of `dsh --version`, or the version shown in the app.
+      placeholder: 0.3.0-rc.2
+    validations:
+      required: true
+
+  - type: input
+    id: plugin-version
+    attributes:
+      label: Plugin version
+      description: Output of `npm ls dsh-plugin-session-trash` in your DSH profile, or the version in Settings → Plugins.
+      placeholder: 1.1.0
+    validations:
+      required: true
+
+  - type: input
+    id: platform
+    attributes:
+      label: OS / platform
+      placeholder: Windows 11, macOS 15, Ubuntu 24.04 (WSL)…
+    validations:
+      required: true
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you clicked, and what you expected instead. Paste the exact error text — the dialog shows the plugin's own message since 1.1.0.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the … menu on a session
+        2. Choose Delete conversation
+        3. Confirm
+        4. …
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Host logs (optional)
+      description: |
+        Set `dsh` to a verbose log level and paste anything containing `session-trash`. Do not paste session contents or credentials.
+      render: text
+    validations:
+      required: false

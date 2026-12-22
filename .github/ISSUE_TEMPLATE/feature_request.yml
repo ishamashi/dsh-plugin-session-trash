@@ -1,0 +1,37 @@
+name: Feature request
+description: Suggest a change to the delete flow, the recycle bin, or the configuration.
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the situation where the plugin gets in your way. "I want X" is less useful than "when Y happens I have to Z".
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+      description: What should happen instead? Mention whether it belongs in the UI, the host half, or the config.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Including "do nothing" — is this worth the extra state to keep correct?
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      options:
+        - label: This is about behaviour upstream also has (worth sending upstream too)
+        - label: This is specific to the DSH 0.3 port
+        - label: I am willing to open a pull request

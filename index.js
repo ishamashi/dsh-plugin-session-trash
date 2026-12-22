@@ -9,8 +9,13 @@
  *    `<DSH_HOME>/session-trash/<sessionId>/`, then remove the originals;
  * 4. unregister the deleted live Session/Agent so an ungrouped row cannot
  *    survive in the sidebar;
- * 5. keep that copy for the configured retention window and purge it for good
+ * 5. keep that copy for the current retention window and purge it for good
  *    afterwards, or restore it when the user asks.
+ *
+ * The retention window is a single global setting: the bundle row config seeds
+ * it on first run, then the recycle-bin dialog owns it and persists it in
+ * `<trashRoot>/settings.json`. Changing it applies to sessions deleted from
+ * then on; entries already in the bin keep the expiry they were given.
  *
  * The browser reaches this half through the exact HTTP route
  * `/session-trash-api`. The route declares `auth: 'required'`, so WebServer
@@ -25,11 +30,19 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { isSafeSessionId, samePath } from './lib/paths.js'
+import {
+  MAX_RETENTION_DAYS,
+  MIN_RETENTION_DAYS,
+  RETENTION_PRESETS,
+  parseRetentionDays,
+  TrashSettings,
+} from './lib/settings.js'
 import { SessionTrash } from './lib/trash.js'
 
 const CHANNEL = '/session-trash-api'
 const DEFAULT_RETENTION_DAYS = 7
 const DEFAULT_PURGE_INTERVAL_MS = 60 * 60 * 1000
+const DAY_MS = 24 * 60 * 60 * 1000
 const MAX_TITLE_LENGTH = 500
 const MAX_REQUEST_BYTES = 64 * 1024
 
@@ -62,18 +75,27 @@ export function apply(ctx, config = {}) {
     || path.join(home, 'storages', 'session_projcache', 'sessions')
   const trashRoot = firstString(config.trashRoot)
     || path.join(home, 'session-trash')
-  const retentionDays = clampNumber(config.retentionDays, DEFAULT_RETENTION_DAYS, 1, 3650)
+  const retentionDays = clampNumber(config.retentionDays, DEFAULT_RETENTION_DAYS, MIN_RETENTION_DAYS, MAX_RETENTION_DAYS)
   const purgeIntervalMs = clampNumber(config.purgeIntervalMs, DEFAULT_PURGE_INTERVAL_MS, 60_000, 24 * 60 * 60 * 1000)
+
+  // The config value seeds the setting on first run; afterwards the dialog's
+  // choice in settings.json wins, so a restart does not reset it.
+  const settings = new TrashSettings({
+    file: path.join(trashRoot, 'settings.json'),
+    logger,
+    defaultRetentionDays: retentionDays,
+  })
 
   const trash = new SessionTrash({
     sessionsRoot,
     trashRoot,
     projectionRoot,
-    retentionMs: retentionDays * 24 * 60 * 60 * 1000,
+    // Config default only: every capture passes the current window explicitly.
+    retentionMs: retentionDays * DAY_MS,
     logger,
   })
 
-  logger.info(`session-trash: sessions root '${sessionsRoot}', trash root '${trashRoot}', retention ${retentionDays} day(s)`)
+  logger.info(`session-trash: sessions root '${sessionsRoot}', trash root '${trashRoot}', default retention ${retentionDays} day(s)`)
 
   /**
    * Permanently remove expired entries and drop their stale archive markers.
@@ -217,6 +239,10 @@ export function apply(ctx, config = {}) {
 
     // A late append can recreate the directory behind the copy; verify the
     // source twice, not just when the first capture returned a non-null entry.
+    // Read the window as late as possible: a change made in the recycle-bin
+    // dialog while this delete was in flight should still apply to it.
+    const retentionMs = (await settings.retentionDays()) * DAY_MS
+
     await delay(120)
     let entry
     try {
@@ -224,6 +250,7 @@ export function apply(ctx, config = {}) {
         sessionId,
         title,
         cwd: header.cwd,
+        retentionMs,
       }))
       if (await trash.sourceExists(sessionId, header.cwd)) {
         await delay(400)
@@ -232,6 +259,7 @@ export function apply(ctx, config = {}) {
             sessionId,
             title,
             cwd: header.cwd,
+            retentionMs,
           }))
         }
       }
@@ -346,6 +374,29 @@ export function apply(ctx, config = {}) {
   }
 
   /**
+   * Change the global retention window.
+   *
+   * Entries already in the bin keep the `expiresAt` they were captured with, so
+   * this never purges or resurrects anything retroactively. The response
+   * reports the stored value so the dialog can echo what actually took effect.
+   *
+   * @param {Record<string, unknown>} payload request body.
+   * @returns {Promise<Record<string, unknown>>} the stored setting.
+   */
+  const setRetention = async (payload) => {
+    const days = parseRetentionDays(payload.retentionDays)
+    if (days === undefined) {
+      throw coded(
+        'bad-retention',
+        `Retention must be a whole number of days between ${MIN_RETENTION_DAYS} and ${MAX_RETENTION_DAYS}.`,
+      )
+    }
+    const stored = await settings.setRetentionDays(days)
+    logger.info(`session-trash: retention set to ${stored} day(s)`)
+    return { retentionDays: stored }
+  }
+
+  /**
    * Endpoint dispatcher for the dedicated RPC channel.
    *
    * @param {string} endpoint endpoint name.
@@ -359,9 +410,14 @@ export function apply(ctx, config = {}) {
     switch (endpoint) {
       case 'info':
         return {
-          retentionDays,
+          retentionDays: await settings.retentionDays(),
+          retentionPresets: RETENTION_PRESETS,
+          retentionMinDays: MIN_RETENTION_DAYS,
+          retentionMaxDays: MAX_RETENTION_DAYS,
           purgeIntervalMs,
         }
+      case 'set-retention':
+        return await setRetention(body)
       case 'list':
         return { entries: await trash.list() }
       case 'delete':

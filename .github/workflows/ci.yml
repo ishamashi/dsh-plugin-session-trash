@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # react/react-dom exist only for the browser-half render check. Without
+      # them those tests skip, so installing here is what makes CI cover the
+      # client at all; CI_REQUIRE_RENDER below turns a silent skip into a
+      # failure.
+      - name: Install dev dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Syntax check
+        run: |
+          node --check index.js
+          node --check client.js
+          for file in lib/*.js; do node --check "$file"; done
+
+      - name: Test
+        env:
+          CI_REQUIRE_RENDER: '1'
+        run: npm test
+
+      - name: Validate manifest and published contents
+        run: |
+          node -e "
+            const fs = require('node:fs');
+            const p = require('./package.json');
+            for (const file of ['index.js', 'client.js', 'cordis.patch.yml', 'LICENSE', 'README.md']) {
+              fs.accessSync(file);
+            }
+            if (!p.dsh?.bundle?.patch) throw new Error('missing dsh.bundle.patch');
+            if (p.exports['./client'] !== './client.js') throw new Error('missing client export');
+            if (!p.files.includes('README.zh.md')) throw new Error('README.zh.md must ship');
+            if (p.files.includes('README.en.md')) throw new Error('stale README.en.md in files');
+            console.log(p.name + '@' + p.version, 'dsh', p.engines.dsh);
+          "
+          npm pack --dry-run

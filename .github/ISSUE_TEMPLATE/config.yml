@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Upstream project
+    url: https://github.com/yycf1/dsh-plugin-delete-session/issues
+    about: Bugs that also affect upstream 1.0.8 belong there, not here.
+  - name: DeepSeek Harness
+    url: https://github.com/deepseek-ai/deepseek-harness/issues
+    about: Problems with DSH itself (sessions API, Cordis plugins) belong here.
