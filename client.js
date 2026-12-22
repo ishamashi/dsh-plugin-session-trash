@@ -13,7 +13,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: 'dsh-plugin-delete-session',
+  id: 'dsh-plugin-session-trash',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -767,7 +767,7 @@ window.__ModuleLoader__.load({
 
         ctx.slots.inject('sidebar.workspaces.session.menu.item', () => ctx.slots.register({
           name: 'sidebar.workspaces.session.menu.item',
-          id: 'dsh-plugin-delete-session',
+          id: 'dsh-plugin-session-trash',
           order: 500,
           locale: NS,
           inject: () => ({ requestDelete: actions.requestDelete }),

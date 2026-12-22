@@ -1,6 +1,6 @@
 # Session Trash · DSH 删除对话与回收站
 
-[English](README.en.md) · [更新记录](CHANGELOG.md) · [发布说明](docs/PUBLISHING.md)
+[English](README.en.md) · [更新记录](CHANGELOG.md)
 
 给 DeepSeek Harness（DSH）桌面端补上真正的**删除对话**：确认后立即从侧栏移除，同时把会话日志放进本地回收站保留 **7 天**；期间可以一键撤销或恢复，逾期自动永久删除。
 
@@ -21,10 +21,12 @@
 
 ## 安装
 
-### 从 npm 安装（推荐，发布后）
+需要 **DeepSeek Harness 0.3.0-rc.2 或更新版本**（`engines.dsh` 为 `>=0.3.0-rc.2 <0.4.0`）。在 DSH 0.2.x 上请使用上游版本：本 fork 移除了 0.2 时代的准入 API。
+
+### 从 npm 安装
 
 ```sh
-dsh plugin --profile web add dsh-plugin-delete-session
+dsh plugin --profile web add dsh-plugin-session-trash
 ```
 
 安装后**完全退出并重新打开 DSH**（Host 半是 ESM 模块，刷新页面不会重新加载它），再按 `Ctrl+Shift+R` 刷新页面。
@@ -32,20 +34,19 @@ dsh plugin --profile web add dsh-plugin-delete-session
 ### 从 GitHub 源码安装
 
 ```sh
-dsh plugin --profile web add github:yycf1/dsh-plugin-delete-session
+dsh plugin --profile web add github:ichoelka/dsh-plugin-session-trash
 ```
 
 这是纯 JavaScript 包，不需要构建授权。安装后同样需要完整重启 DSH。
 
-### 在 DSH 内浏览
+### 从本地目录或 tarball 安装
 
-本仓库同时发布了一个符合 DSH 插件市场格式的索引：
-
-```text
-https://yycf1.github.io/dsh-plugin-delete-session/index.json
+```sh
+cd dsh-plugin-session-trash && npm pack          # 生成 dsh-plugin-session-trash-<version>.tgz
+dsh plugin --profile web add /absolute/path/to/dsh-plugin-session-trash-<version>.tgz
 ```
 
-打开 **设置 → 插件 → 实验性插件 → 自定义插件市场**，添加上面的索引地址，即可在“发现”中查看并安装。也可以在 DSH Plugin Hub（dsh-plugin.org）搜索本插件。
+本地路径必须是绝对路径。pnpm 会把 tarball 的确切路径记入 profile，所以文件要留在原处——删掉它会让下次 `pnpm install` 失败。
 
 ## 使用
 
@@ -63,8 +64,8 @@ https://yycf1.github.io/dsh-plugin-delete-session/index.json
 
 ```yaml
 - insert:
-    - id: dsh-plugin-delete-session
-      name: 'dsh-plugin-delete-session'
+    - id: dsh-plugin-session-trash
+      name: 'dsh-plugin-session-trash'
       config:
         retentionDays: 7
 ```
@@ -107,6 +108,17 @@ https://yycf1.github.io/dsh-plugin-delete-session/index.json
 - 删除后恢复的会话会出现在 workspace 最前面，不保留原手动排序位置。
 - 本插件没有注册 Agent 工具，模型不能自行删除对话；删除只通过 GUI 暴露。
 
+## 从上游 1.0.8 升级
+
+包名和 bundle id 都变了，所以上游安装无法就地升级：
+
+```sh
+dsh plugin --profile web remove dsh-plugin-delete-session
+dsh plugin --profile web add dsh-plugin-session-trash
+```
+
+已经位于 `$DSH_HOME/session-trash/` 的已删除会话仍可读取：回收站格式没有变化。
+
 ## 开发与测试
 
 仓库是普通 ESM 包，无构建步骤：
@@ -114,21 +126,21 @@ https://yycf1.github.io/dsh-plugin-delete-session/index.json
 ```sh
 node --check index.js
 node --check client.js
-node test/host.test.mjs
-node test/trash.test.mjs
 ```
 
-测试覆盖删除、恢复、彻底删除、运行中拒绝、归档/detach/flush 失败回滚、未分组 live 清理、路径校验、元数据校验和过期清理。
+上游 1.0.8 带有 `test/host.test.mjs` 和 `test/trash.test.mjs`，但它们**不在发布的 tarball 里**，本 fork 也没有重建它们。本 fork 的验证范围以 [CHANGELOG](CHANGELOG.md) 为准，不是完整的测试套件。
 
 ## 兼容性
 
-- DSH：`>=0.2.1-rc.2 <0.3.0`
-- 平台：Windows 已验证；macOS/Linux 未完整验证
+- DSH：`>=0.3.0-rc.2 <0.4.0`
+- 平台：**Linux 已验证**（本 fork，WSL）。Windows / macOS 本 fork 未测试；上游报告过 Windows。
 - 运行时：DSH Desktop 或带 Web UI 的 DSH profile
 
 ## 许可证
 
-[MIT](LICENSE) © 2026 yycf1
+[MIT](LICENSE)。
+
+代码来自上游 `yycf1/dsh-plugin-delete-session` 1.0.8，保留其原始版权声明：© 2026 yycf1。本 fork 的 0.3 移植部分 © 2026 Icho Ishamashi。按 MIT 要求保留上游版权声明。
 
 ## 免责声明
 

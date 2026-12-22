@@ -1,17 +1,20 @@
 {
-  "name": "dsh-plugin-delete-session",
+  "name": "dsh-plugin-session-trash",
   "version": "1.0.9-dsh03.1",
   "description": "Delete DeepSeek Harness sessions with confirmation, undo, and a 7-day recycle bin.",
   "license": "MIT",
-  "author": "yycf1",
-  "homepage": "https://github.com/yycf1/dsh-plugin-delete-session#readme",
+  "author": "Icho Ishamashi <icho.ishamashi@gmail.com> (fork of yycf1)",
+  "homepage": "https://github.com/ichoelka/dsh-plugin-session-trash#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/yycf1/dsh-plugin-delete-session.git"
+    "url": "git+https://github.com/ichoelka/dsh-plugin-session-trash.git"
   },
   "bugs": {
-    "url": "https://github.com/yycf1/dsh-plugin-delete-session/issues"
+    "url": "https://github.com/ichoelka/dsh-plugin-session-trash/issues"
   },
+  "contributors": [
+    "yycf1 (upstream dsh-plugin-delete-session 1.0.8)"
+  ],
   "keywords": [
     "dsh",
     "dsh-plugin",

@@ -1,8 +1,10 @@
 # Session Trash · Delete sessions in DeepSeek Harness
 
-[中文](README.md) · [Changelog](CHANGELOG.md) · [Publishing](docs/PUBLISHING.md)
+[中文](README.md) · [Changelog](CHANGELOG.md)
 
-A community plugin for DeepSeek Harness (DSH) that adds a real **Delete conversation** action: confirm once, the session leaves the sidebar immediately, and a copy stays in a local recycle bin for **7 days** with undo/restore. After the retention window the copy is purged.
+> **This is a fork.** Upstream is [yycf1/dsh-plugin-delete-session](https://github.com/yycf1/dsh-plugin-delete-session) (MIT). This fork exists because **upstream 1.0.8 does not work on DeepSeek Harness 0.3** — every recycle-bin action fails with `HTTP 400`, because DSH 0.3 removed the `connection.requestRejection()` API the host half called. See [CHANGELOG](CHANGELOG.md) for the port. If upstream ships a 0.3-compatible release, prefer that one.
+
+A plugin for DeepSeek Harness (DSH) that adds a real **Delete conversation** action: confirm once, the session leaves the sidebar immediately, and a copy stays in a local recycle bin for **7 days** with undo/restore. After the retention window the copy is purged.
 
 > Not an official DeepSeek project. DSH's native Archive action is unchanged: archive hides a session, delete moves its log.
 
@@ -21,10 +23,12 @@ A community plugin for DeepSeek Harness (DSH) that adds a real **Delete conversa
 
 ## Install
 
-### npm (recommended, once released)
+Requires **DeepSeek Harness 0.3.0-rc.2 or newer** (`engines.dsh` is `>=0.3.0-rc.2 <0.4.0`). On DSH 0.2.x use upstream instead: this fork drops the 0.2-era admission API.
+
+### npm
 
 ```sh
-dsh plugin --profile web add dsh-plugin-delete-session
+dsh plugin --profile web add dsh-plugin-session-trash
 ```
 
 Fully quit and reopen DSH after installation (the Host half is an ESM module; a page refresh does not reload it), then press `Ctrl+Shift+R`.
@@ -32,20 +36,19 @@ Fully quit and reopen DSH after installation (the Host half is an ESM module; a 
 ### From GitHub source
 
 ```sh
-dsh plugin --profile web add github:yycf1/dsh-plugin-delete-session
+dsh plugin --profile web add github:ichoelka/dsh-plugin-session-trash
 ```
 
 This is plain JavaScript; no build script is required. Restart DSH after installation.
 
-### Browse inside DSH
+### From a local checkout or a packed tarball
 
-This repository also publishes a DSH plugin-market index:
-
-```text
-https://yycf1.github.io/dsh-plugin-delete-session/index.json
+```sh
+cd dsh-plugin-session-trash && npm pack          # produces dsh-plugin-session-trash-<version>.tgz
+dsh plugin --profile web add /absolute/path/to/dsh-plugin-session-trash-<version>.tgz
 ```
 
-Open **Settings → Plugins → Experimental plugins → Custom plugin market**, add the index URL, then install from **Discover**. The plugin is also submitted to DSH Plugin Hub (dsh-plugin.org).
+A local path must be absolute. pnpm records the exact tarball path in the profile, so keep the file where you put it — deleting it breaks the next `pnpm install` in that profile.
 
 ## Usage
 
@@ -62,8 +65,8 @@ The default `cordis.patch.yml` row is:
 
 ```yaml
 - insert:
-    - id: dsh-plugin-delete-session
-      name: 'dsh-plugin-delete-session'
+    - id: dsh-plugin-session-trash
+      name: 'dsh-plugin-session-trash'
       config:
         retentionDays: 7
 ```
@@ -106,6 +109,17 @@ An hourly sweep (also run at startup) purges expired entries and stale archive m
 - A restored session returns to the front of its workspace, not its previous manual position.
 - No Agent tool is registered; models cannot delete sessions on their own.
 
+## Upgrading from upstream 1.0.8
+
+The package and bundle id changed, so an upstream install does not upgrade in place:
+
+```sh
+dsh plugin --profile web remove dsh-plugin-delete-session
+dsh plugin --profile web add dsh-plugin-session-trash
+```
+
+Already-deleted sessions sitting in `$DSH_HOME/session-trash/` stay readable: the recycle-bin format did not change.
+
 ## Development
 
 Plain ESM, no build step:
@@ -113,19 +127,21 @@ Plain ESM, no build step:
 ```sh
 node --check index.js
 node --check client.js
-node test/host.test.mjs
-node test/trash.test.mjs
 ```
+
+Upstream 1.0.8 shipped `test/host.test.mjs` and `test/trash.test.mjs`; they are **not** part of the published tarball and this fork has not reconstructed them. Treat the fork's verification as the checklist in [CHANGELOG](CHANGELOG.md), not as a suite.
 
 ## Compatibility
 
-- DSH: `>=0.2.1-rc.2 <0.3.0`
-- Platform: Windows verified; macOS/Linux not fully verified
+- DSH: `>=0.3.0-rc.2 <0.4.0`
+- Platform: **Linux verified** (this fork, WSL). Windows and macOS untested by the fork; upstream reported Windows.
 - Runtime: DSH Desktop or a DSH profile with the Web UI
 
 ## License
 
-[MIT](LICENSE) © 2026 yycf1
+[MIT](LICENSE).
+
+The code is upstream `yycf1/dsh-plugin-delete-session` 1.0.8 under its original copyright: © 2026 yycf1. The 0.3 port in this fork is © 2026 Icho Ishamashi. The upstream copyright notice is kept as MIT requires.
 
 ## Disclaimer
 

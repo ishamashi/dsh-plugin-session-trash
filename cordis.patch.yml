@@ -1,5 +1,5 @@
 - insert:
-    - id: dsh-plugin-delete-session
-      name: 'dsh-plugin-delete-session'
+    - id: dsh-plugin-session-trash
+      name: 'dsh-plugin-session-trash'
       config:
         retentionDays: 7

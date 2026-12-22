@@ -28,6 +28,14 @@ Local fork of 1.0.8, ported to DeepSeek Harness 0.3 (tested on `0.3.0-rc.2`).
   `error.archive-failed` / `error.detach-failed` / `error.flush-failed` /
   `error.bad-id` mapping, so Chinese text surfaced in an English UI.
 - `engines.dsh` now targets `>=0.3.0-rc.2 <0.4.0`.
+- Published as **`dsh-plugin-session-trash`**: the package name, bundle id, and
+  both client registration ids changed, so an upstream install does not upgrade
+  in place (see the README's upgrade note). The recycle-bin format is unchanged.
+- READMEs drop two claims the fork cannot back: the `docs/PUBLISHING.md` link
+  (the file is not in the published tarball) and the plugin-market index URL
+  (upstream's GitHub Pages site, not this fork's). The upstream
+  `test/*.test.mjs` files are likewise not in the tarball, so the README no
+  longer tells readers to run them.
 
 ### Verified
 
