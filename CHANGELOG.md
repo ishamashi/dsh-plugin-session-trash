@@ -2,6 +2,59 @@
 
 All notable changes to this project are documented here.
 
+## [1.2.1] - 2026-12-26
+
+Documentation rewrite and dialog polish; no behaviour change in the delete or
+restore path.
+
+### Changed
+
+- **README rewritten from scratch** rather than patched around the fork notice.
+  It no longer opens by telling visitors to prefer upstream, and the stale
+  platform/version claims are gone: the old text said "Tested with DSH
+  `0.2.1-rc.2`" and "Windows first" in the same document that required
+  `>=0.3.0-rc.2` and claimed Linux verification. Lineage now sits in
+  [Credits](README.md#credits), where it belongs, still naming both copyright holders.
+- **The dialog now uses DSH's own modal tokens** — `--dsw-specific-menu`,
+  `--dsw-elevation-prominent`, `--dsw-radius-lg` — instead of a hand-rolled
+  surface. The old `--dsw-alias-bg-overlay` resolves to `neutral-bluish-700` in
+  the dark theme, a mid-grey slab that read as a foreign window inside the app.
+  Each token keeps its previous value as a `var()` fallback, so a DSH build that
+  drops one still renders.
+- The dialog is 500px wide instead of 440px, and entry metadata wraps instead of
+  being clipped. At the old width the timestamps ate the line and the remaining
+  days plus the size were ellipsised away entirely — the two facts the row
+  exists to show.
+- Entry timestamps drop seconds (`dateStyle: 'medium'`, `timeStyle: 'short'`);
+  the icon aligns with the title line rather than floating beside the metadata.
+- The retention `<select>` gets a chevron. With `appearance: none` and no
+  marker it was indistinguishable from a static box, so nothing suggested it
+  could be opened.
+- Inputs and the select sit on `--dsw-alias-bg-layer-1` instead of the overlay
+  token, which made them lighter than the dialog around them.
+
+### Added
+
+- `docs/recycle-bin.png` and `docs/delete-confirm.png`, rendered from the real
+  component with the real theme tokens rather than mocked up. They are
+  referenced by absolute URL so they resolve on npm as well as on GitHub.
+
+### Removed
+
+- `README.zh.md`. Keeping two full translations in sync was already failing —
+  the Chinese copy described a fixed 7-day window that no longer existed — so
+  the repository now has one canonical README instead of two diverging ones.
+  `README.zh.md` is out of `package.json` `files`, and CI fails if it returns.
+
+### Verified
+
+- `npm test`: 25 pass. The render tests re-ran against the restyled dialog.
+- Screenshots produced by rendering `client.js` under React with
+  `design-platform.css` loaded, then capturing in headless Chrome at 2x. The
+  same render exposed both layout defects above.
+- Not verified in a browser: the restyled dialog has not been opened in a live
+  DSH yet.
+
 ## [1.2.0] - 2026-12-22
 
 ### Added

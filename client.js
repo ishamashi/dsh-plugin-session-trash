@@ -208,7 +208,7 @@ window.__ModuleLoader__.load({
 
     const OVERLAY_CSS = `
       .dsh-st-backdrop{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.42);pointer-events:auto}
-      .dsh-st-dialog{box-sizing:border-box;display:flex;flex-direction:column;gap:14px;width:min(440px,100%);max-height:min(82vh,640px);padding:20px;border-radius:14px;background:var(--dsw-alias-bg-overlay);border:1px solid var(--dsw-alias-border-l1);box-shadow:0 24px 64px rgba(0,0,0,.32);color:var(--dsw-alias-label-primary);font:inherit}
+      .dsh-st-dialog{box-sizing:border-box;display:flex;flex-direction:column;gap:14px;width:min(500px,100%);max-height:min(82vh,640px);padding:20px;border-radius:var(--dsw-radius-lg,14px);background:var(--dsw-specific-menu,var(--dsw-alias-bg-overlay));border:1px solid var(--dsw-alias-border-l1);box-shadow:var(--dsw-elevation-prominent,0 24px 64px rgba(0,0,0,.32));color:var(--dsw-alias-label-primary);font:inherit}
       .dsh-st-head{display:flex;align-items:flex-start;gap:12px}
       .dsh-st-head-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
       .dsh-st-title{margin:0;font-size:15px;line-height:22px;font-weight:600}
@@ -227,16 +227,18 @@ window.__ModuleLoader__.load({
       .dsh-st-error{margin:0;font-size:12px;line-height:18px;color:var(--dsw-alias-state-error-primary)}
       .dsh-st-list{display:flex;flex-direction:column;gap:2px;overflow:auto;margin:0 -6px;padding:0 6px;min-height:48px}
       .dsh-st-placeholder{padding:18px 8px;text-align:center;font-size:13px;line-height:18px;color:var(--dsw-alias-label-secondary)}
-      .dsh-st-row{display:flex;align-items:center;gap:10px;padding:8px;border-radius:9px}
+      .dsh-st-row{display:flex;align-items:flex-start;gap:10px;padding:8px;border-radius:9px}
+      .dsh-st-row>svg{flex:none;margin-top:2px}
       .dsh-st-row:hover{background:color-mix(in oklab,var(--dsw-alias-label-primary) 6%,transparent)}
       .dsh-st-row-main{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
       .dsh-st-row-title{font-size:13px;line-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .dsh-st-row-meta{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .dsh-st-row-meta{font-size:11px;line-height:16px;color:var(--dsw-alias-label-secondary);overflow-wrap:anywhere}
       .dsh-st-row-actions{display:flex;align-items:center;gap:4px;flex:none}
       .dsh-st-retention{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:10px;background:color-mix(in oklab,var(--dsw-alias-label-primary) 5%,transparent);border:1px solid var(--dsw-alias-border-l1)}
       .dsh-st-retention-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
       .dsh-st-retention-label{font-size:12px;line-height:18px;color:var(--dsw-alias-label-secondary);flex:none}
-      .dsh-st-select,.dsh-st-input{appearance:none;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:var(--dsw-alias-bg-overlay);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:16px;padding:5px 8px;cursor:pointer}
+      .dsh-st-select,.dsh-st-input{appearance:none;box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);border-radius:7px;background:var(--dsw-alias-bg-layer-1,transparent);color:var(--dsw-alias-label-primary);font:inherit;font-size:12px;line-height:16px;padding:5px 8px;cursor:pointer}
+      .dsh-st-select{padding-right:22px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23888' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 4.75 6 7.75l3-3'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 6px center;background-size:11px 11px}
       .dsh-st-input{cursor:text;width:92px}
       .dsh-st-select:focus-visible,.dsh-st-input:focus-visible{outline:2px solid var(--dsw-alias-brand-primary);outline-offset:1px}
       .dsh-st-select:disabled,.dsh-st-input:disabled{opacity:.55;cursor:default}
@@ -449,7 +451,7 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dsh-st-row-main' },
             h('div', { className: 'dsh-st-row-title', title }, title),
             h('div', { className: 'dsh-st-row-meta' }, tr('trash.meta', {
-              time: new Date(entry.deletedAt).toLocaleString(),
+              time: new Date(entry.deletedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }),
               days: String(days),
               size: formatBytes(entry.bytes),
             }))
